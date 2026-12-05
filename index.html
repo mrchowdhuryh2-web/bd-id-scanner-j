@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071a33">
+<title>BD ID Scanner — NID & Birth Registration</title>
+<style>
+:root{--bg:#061426;--panel:#0c2342;--panel2:#102d53;--blue:#2468ed;--muted:#a9bdd8;--line:#234365;--white:#f4f7fc}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#071a33,#061426 65%);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:var(--white)}
+main{max-width:900px;margin:auto;padding:18px 14px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 18px;background:#0d2546;border:1px solid var(--line);border-radius:20px}
+h1{font-size:clamp(20px,4vw,28px);margin:0}.sub{color:var(--muted);font-size:13px;margin-top:5px}.pill{font-size:12px;color:#b8d2ff;background:#153b70;border-radius:30px;padding:7px 10px;white-space:nowrap}
+.card{background:rgba(12,35,66,.96);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 12px 35px #0002}
+h2{font-size:18px;margin:0 0 12px}.hint{color:var(--muted);font-size:13px;line-height:1.65}
+.upload{display:block;border:1.5px dashed #4779bd;border-radius:15px;padding:24px 14px;text-align:center;background:#0a1d37;cursor:pointer}
+.upload input{display:none}.upload strong{display:block;margin:8px 0}.upload span{font-size:13px;color:var(--muted)}
+.preview{max-width:100%;max-height:380px;display:block;margin:14px auto 0;border-radius:12px}
+button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer}
+.primary{background:var(--blue);color:white;width:100%;margin-top:14px}.secondary{background:#173c6d;color:#eaf2ff}.danger{background:#47253a;color:#ffd4e5}
+button:disabled{opacity:.45;cursor:not-allowed}.progress{height:8px;border-radius:9px;background:#18365c;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:#3980ff;transition:width .2s}
+.status{font-size:13px;color:#b8d2ff;min-height:20px}.fields{display:grid;grid-template-columns:1fr;gap:12px}
+.field{background:#102b4e;border:1px solid #24486e;border-radius:14px;padding:13px}
+.field label{display:block;color:#afc5e2;font-size:13px;margin-bottom:7px}
+.fieldrow{display:flex;gap:8px;align-items:center}.field input{min-width:0;flex:1;width:100%;background:#071a31;border:1px solid #315579;border-radius:9px;padding:11px;color:#fff;font:inherit}
+.field button{padding:10px 12px;background:#2468ed;color:white;font-size:13px;white-space:nowrap}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1}
+textarea{width:100%;min-height:180px;background:#071a31;border:1px solid #315579;border-radius:12px;padding:12px;color:#eaf2ff;font:13px/1.6 ui-monospace,monospace}
+.notice{border-left:3px solid #e5ad48;padding:11px 12px;background:#302a1c;border-radius:8px;color:#f8e7bd;font-size:13px;line-height:1.65;margin-top:14px}
+.ok{border-left-color:#4ebd8b;background:#102f32;color:#d3fff0}
+footer{text-align:center;color:#829ab9;font-size:12px;margin-top:22px;line-height:1.7}
+@media(min-width:650px){.fields{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><h1>BD ID Scanner</h1><div class="sub">বাংলাদেশ NID ও জন্ম নিবন্ধন • Scan & Auto-Fill</div></div><span class="pill">Browser OCR</span></header>
+
+<section class="card">
+<h2>১. ডকুমেন্টের ছবি নির্বাচন করুন</h2>
+<p class="hint">NID কার্ডের সামনের পাশ বা জন্ম নিবন্ধনের পরিষ্কার, সোজা ও আলোযুক্ত ছবি দিন। NID-এর সামনের পাশেই পিতা-মাতার নাম থাকলে সেগুলো পড়ার চেষ্টা করবে। একবারে একটি ছবি স্ক্যান করুন।</p>
+<label class="upload" for="file"><div style="font-size:30px">▧</div><strong>ছবি নির্বাচন / এখানে ট্যাপ করুন</strong><span>JPG, PNG, WEBP • সর্বোচ্চ 12 MB</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<img id="preview" class="preview" hidden alt="নির্বাচিত ডকুমেন্টের প্রিভিউ">
+<button id="scan" class="primary" disabled>তথ্য স্ক্যান করুন (Scan & Auto-Fill)</button>
+<div class="progress"><div id="bar" class="bar"></div></div><div id="status" class="status" aria-live="polite">ছবি নির্বাচন করলে স্ক্যান বাটন চালু হবে।</div>
+<div class="notice">গোপনীয়তা: ছবিটি এই ওয়েবসাইটের কোডে কোনো সার্ভারে আপলোড বা সংরক্ষণ করা হয় না; OCR আপনার ব্রাউজারেই হয়। তবে OCR লাইব্রেরি ও বাংলা/ইংরেজি ভাষার ডেটা CDN থেকে লোড হয়। ব্যক্তিগত বা শেয়ার করা ডিভাইসে কাজ শেষে “সব মুছুন” চাপুন।</div>
+</section>
+
+<section class="card">
+<h2>২. শনাক্ত করা তথ্য যাচাই ও কপি করুন</h2>
+<p class="hint">OCR শতভাগ নির্ভুল নয়। বিশেষ করে বাংলা নাম, বাবা-মায়ের নাম, জন্মতারিখ ও দীর্ঘ নম্বরে ভুল হতে পারে। ইংরেজি নাম কার্ডে মুদ্রিত না থাকলে নিজে লিখে যাচাই করুন; বাংলা থেকে ইংরেজি বানান অনুমান করে সরকারি বানান বলা যায় না। মূল নথির সঙ্গে মিলিয়ে ভুল সংশোধন করুন।</p>
+<div class="fields">
+<div class="field"><label for="bn">সম্পূর্ণ নাম (বাংলা)</label><div class="fieldrow"><input id="bn" autocomplete="off"><button data-copy="bn">Copy</button></div></div>
+<div class="field"><label for="en">Full Name (English)</label><div class="fieldrow"><input id="en" autocomplete="off"><button data-copy="en">Copy</button></div></div>
+<div class="field"><label for="fatherBn">পিতার নাম (বাংলা)</label><div class="fieldrow"><input id="fatherBn" autocomplete="off"><button data-copy="fatherBn">Copy</button></div></div>
+<div class="field"><label for="fatherEn">Father's Name (English)</label><div class="fieldrow"><input id="fatherEn" autocomplete="off"><button data-copy="fatherEn">Copy</button></div></div>
+<div class="field"><label for="motherBn">মাতার নাম (বাংলা)</label><div class="fieldrow"><input id="motherBn" autocomplete="off"><button data-copy="motherBn">Copy</button></div></div>
+<div class="field"><label for="motherEn">Mother's Name (English)</label><div class="fieldrow"><input id="motherEn" autocomplete="off"><button data-copy="motherEn">Copy</button></div></div>
+<div class="field"><label for="dob">জন্ম তারিখ / Date of Birth</label><div class="fieldrow"><input id="dob" placeholder="DD Month YYYY"><button data-copy="dob">Copy</button></div></div>
+<div class="field"><label for="day">জন্ম দিন / Day</label><div class="fieldrow"><input id="day"><button data-copy="day">Copy</button></div></div>
+<div class="field"><label for="month">জন্ম মাস / Month</label><div class="fieldrow"><input id="month"><button data-copy="month">Copy</button></div></div>
+<div class="field"><label for="year">জন্ম সাল / Year</label><div class="fieldrow"><input id="year"><button data-copy="year">Copy</button></div></div>
+<div class="field wide"><label for="idno">NID / Birth Registration Number</label><div class="fieldrow"><input id="idno" inputmode="numeric" autocomplete="off"><button data-copy="idno">Copy</button></div></div>
+</div>
+<div class="actions" style="margin-top:14px"><button id="copyall" class="primary" style="margin:0">সব তথ্য Copy করুন</button><button id="clear" class="secondary">সব মুছুন</button></div>
+<div id="copyStatus" class="status" aria-live="polite"></div>
+</section>
+
+<section class="card">
+<h2>৩. সম্পূর্ণ OCR লেখা</h2>
+<p class="hint">এখানে OCR যেভাবে লেখা পড়েছে সেভাবে দেখানো হবে। ভুল থাকলে উপরের তথ্যের ঘরগুলো হাতে সংশোধন করুন।</p>
+<textarea id="raw" placeholder="স্ক্যানের পর সম্পূর্ণ শনাক্ত করা লেখা এখানে দেখা যাবে..." readonly></textarea>
+<button id="copyraw" class="secondary" style="width:100%;margin-top:10px">সম্পূর্ণ লেখা Copy</button>
+</section>
+<footer>এটি বেসরকারি OCR সহায়ক টুল; নির্বাচন কমিশন বা জন্ম ও মৃত্যু নিবন্ধন কর্তৃপক্ষের সরকারি সেবা নয়। কোনো সরকারি ডেটাবেজে সংযোগ করে তথ্য যাচাই করে না।</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let selectedFile=null, previewUrl=null;
+const maxBytes=12*1024*1024;
+$('file').addEventListener('change',e=>{
+  selectedFile=e.target.files?.[0]||null;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  $('scan').disabled=!selectedFile;
+  if(!selectedFile){$('preview').hidden=true;return;}
+  if(selectedFile.size>maxBytes){selectedFile=null;$('scan').disabled=true;$('status').textContent='ফাইল ১২ MB-এর বেশি। ছোট ছবি নির্বাচন করুন।';return;}
+  if(!selectedFile.type.startsWith('image/')){selectedFile=null;$('scan').disabled=true;$('status').textContent='শুধু JPG, PNG বা WEBP ছবি নির্বাচন করুন।';return;}
+  previewUrl=URL.createObjectURL(selectedFile);$('preview').src=previewUrl;$('preview').hidden=false;
+  $('status').textContent='ছবি প্রস্তুত। স্ক্যান করতে বাটনে চাপ দিন।';setProgress(0);
+});
+function setProgress(p){$('bar').style.width=Math.max(0,Math.min(100,p))+'%'}
+function normalizeDigits(s){return s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))}
+function parseFields(text){
+  const lines=text.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const full=lines.join('\n');
+  const clean=s=>(s||'').replace(/^[\s:：|—-]+|[\s:：|—-]+$/g,'').trim();
+
+  function valueAfter(labels, excluded){
+    for(let i=0;i<lines.length;i++){
+      if(labels.test(lines[i])){
+        let v=clean(lines[i].replace(labels,''));
+        if(v.length>2 && !(excluded||/^$/).test(v)) return v;
+        for(let j=i+1;j<Math.min(lines.length,i+3);j++){
+          const next=clean(lines[j]);
+          if(next.length>2 && !/^(name|father|mother|পিতা|মাতা|নাম|date of birth)$/i.test(next)) return next;
+        }
+      }
+    }
+    return '';
+  }
+
+  // Labels are used first; avoid treating the document heading as the person's name.
+  let en=valueAfter(/^(?:Name|Full Name)\s*[:：-]?/i,/^(?:national|identity|government)/i);
+  let bn=valueAfter(/^(?:নাম)\s*[:：-]?/);
+  let fatherBn=valueAfter(/^(?:পিতার নাম|পিতা)\s*[:：-]?/);
+  let motherBn=valueAfter(/^(?:মাতার নাম|মাতা)\s*[:：-]?/);
+  let fatherEn=valueAfter(/^(?:Father(?:'s)?(?: Name)?)\s*[:：-]?/i);
+  let motherEn=valueAfter(/^(?:Mother(?:'s)?(?: Name)?)\s*[:：-]?/i);
+
+  // On many card scans, labels and values are separated into adjacent lines.
+  if(!en){
+    const candidate=lines.find(x=>/^[A-Z][A-Z .'-]{4,}$/.test(x) &&
+      !/(GOVERNMENT|BANGLADESH|NATIONAL|IDENTITY|PEOPLE|REPUBLIC|DATE OF BIRTH|CARD)/i.test(x));
+    if(candidate) en=candidate.trim();
+  }
+
+  const dateRegex=/(?:\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b)|(?:\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b)|(?:\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b)|(?:[০-৯]{1,2}[\/.-][০-৯]{1,2}[\/.-][০-৯]{4})/i;
+  const dm=full.match(dateRegex);let date=dm?dm[0].trim():'',day='',month='',year='';
+  let m=date.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  let n=date.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  let y=date.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if(m){day=m[1];month=m[2];year=m[3]}
+  else if(n){day=n[1];month=n[2];year=n[3]}
+  else if(y){year=y[1];month=y[2];day=y[3]}
+  if(year && (+year<1900 || +year>new Date().getFullYear())){date='';day='';month='';year='';}
+
+  const normalized=full.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const candidates=[];
+  for(const line of normalized.split(/\r?\n/)){
+    const digits=line.replace(/[^0-9]/g,'');
+    if([10,13,17].includes(digits.length)) candidates.push(digits);
+  }
+  let idno='';
+  // Prefer a candidate on a line mentioning NID/ID/number; otherwise accept
+  // a unique 10/13/17-digit candidate only, so unrelated numbers are not guessed.
+  const labeledLine=normalized.split(/\r?\n/).find(line=>/(NID|National\s*ID|ID\s*(?:No|Number)|পরিচয়পত্র|নিবন্ধন)/i.test(line));
+  if(labeledLine){
+    const d=labeledLine.replace(/[^0-9]/g,'');
+    if([10,13,17].includes(d.length)) idno=d;
+  }
+  if(!idno && candidates.length===1) idno=candidates[0];
+
+  $('bn').value=bn;$('en').value=en;
+  $('fatherBn').value=fatherBn;$('fatherEn').value=fatherEn;
+  $('motherBn').value=motherBn;$('motherEn').value=motherEn;
+  $('dob').value=date;$('day').value=day;$('month').value=month;$('year').value=year;$('idno').value=idno;
+}
+$('scan').addEventListener('click',async()=>{
+  if(!selectedFile)return;
+  if(!window.Tesseract){$('status').textContent='OCR লাইব্রেরি লোড হয়নি। ইন্টারনেট পরীক্ষা করে পেজ রিফ্রেশ করুন।';return;}
+  $('scan').disabled=true;$('status').textContent='OCR প্রস্তুত করা হচ্ছে...';setProgress(1);
+  let worker;
+  try{
+    worker=await Tesseract.createWorker('ben+eng',1,{logger:m=>{
+      if(m.status)$('status').textContent=m.status+(m.progress!=null?' • '+Math.round(m.progress*100)+'%':'');
+      if(m.progress!=null)setProgress(m.progress*100);
+    }});
+    const source=await createImageBitmap(selectedFile);
+    const canvas=document.createElement('canvas');
+    const scale=Math.min(3,Math.max(2,1800/Math.max(source.width,source.height)));
+    canvas.width=Math.round(source.width*scale);canvas.height=Math.round(source.height*scale);
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(source,0,0,canvas.width,canvas.height);
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+    for(let i=0;i<pixels.data.length;i+=4){
+      const gray=.299*pixels.data[i]+.587*pixels.data[i+1]+.114*pixels.data[i+2];
+      const v=Math.max(0,Math.min(255,(gray-128)*1.35+128));
+      pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;
+    }
+    ctx.putImageData(pixels,0,0);
+    let combinedText='';
+    for (const mode of ['6','11']) {
+      await worker.setParameters({ tessedit_pageseg_mode: mode });
+      const result=await worker.recognize(canvas);
+      if(result.data && result.data.text) combinedText += (combinedText?'\\n--- OCR pass '+mode+' ---\\n':'') + result.data.text;
+    }
+    $('raw').value=combinedText;parseFields(combinedText);setProgress(100);
+    $('status').textContent='স্ক্যান সম্পন্ন। তথ্যগুলো মূল নথির সঙ্গে মিলিয়ে যাচাই করুন।';
+  }catch(err){console.error(err);$('status').textContent='স্ক্যান ব্যর্থ হয়েছে। পরিষ্কার/উচ্চ রেজল্যুশনের ছবি দিয়ে আবার চেষ্টা করুন।';}
+  finally{if(worker)await worker.terminate();$('scan').disabled=false;}
+});
+async function copyText(value){
+  if(!value){$('copyStatus').textContent='কপি করার মতো কোনো তথ্য নেই।';return;}
+  try{await navigator.clipboard.writeText(value);}
+  catch(e){const t=document.createElement('textarea');t.value=value;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+  $('copyStatus').textContent='কপি হয়েছে।';
+}
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  await copyText($(b.dataset.copy).value);
+  const old=b.textContent;b.textContent='Copied!';setTimeout(()=>b.textContent=old,1100);
+}));
+$('copyall').addEventListener('click',()=>copyText([
+['বাংলা নাম','bn'],['English Name','en'],['পিতার নাম (বাংলা)','fatherBn'],["Father's Name (English)",'fatherEn'],['মাতার নাম (বাংলা)','motherBn'],["Mother's Name (English)",'motherEn'],['জন্ম তারিখ','dob'],['জন্ম দিন','day'],['জন্ম মাস','month'],['জন্ম সাল','year'],['NID / Birth Registration Number','idno']
+].map(([label,id])=>label+': '+$(id).value).join('\n')));
+$('copyraw').addEventListener('click',()=>copyText($('raw').value));
+$('clear').addEventListener('click',()=>{
+  ['bn','en','fatherBn','fatherEn','motherBn','motherEn','dob','day','month','year','idno','raw'].forEach(id=>$(id).value='');
+  $('copyStatus').textContent='';$('status').textContent='সব তথ্য মুছে ফেলা হয়েছে।';setProgress(0);
+  $('file').value='';selectedFile=null;$('scan').disabled=true;$('preview').hidden=true;
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+});
+$('dob').addEventListener('input',()=>{
+  const s=$('dob').value.trim();
+  const m=s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/)||s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if(m){$('day').value=m[1];$('month').value=m[2];$('year').value=m[3];}
+});
+</script>
+</body>
+</html>
